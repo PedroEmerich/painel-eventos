@@ -39,12 +39,12 @@ export function datasDoEvento(dias: Dia[]) {
 
 export const TELAS = [
   { grupo: 'Ao vivo', itens: [
+    { rota: 'resumo', nome: 'Visão geral' },
     { rota: 'caixas', nome: 'Caixas' },
     { rota: 'vendas', nome: 'Vendas' },
     { rota: 'cartoes', nome: 'Cartões' },
   ] },
   { grupo: 'Fechamento', itens: [
-    { rota: 'resumo', nome: 'Resumo' },
     { rota: 'fechamento', nome: 'Fechar caixas' },
     { rota: 'auditoria', nome: 'Auditoria' },
     { rota: 'relatorios', nome: 'Relatórios' },

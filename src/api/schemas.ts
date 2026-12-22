@@ -153,6 +153,11 @@ export const Resumo = z.object({
   }),
   dias: z.array(z.object({ date: data, cargas: numero, vendas: numero })),
   turnos: z.array(z.object({ turno: z.string(), cargas: numero, vendas: numero })),
+  /** Opcional. Alimenta o gráfico por hora da Visão geral. */
+  horas: z
+    .array(z.object({ date: data, hora, cargas: numero, vendas: numero }))
+    .nullish()
+    .transform((v) => v ?? []),
 });
 export type Resumo = z.output<typeof Resumo>;
 

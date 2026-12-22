@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GateVendas</title>
+    <script>
+      // Endereço antigo, sem "#": leva para a mesma tela no formato novo.
+      var p = location.pathname;
+      var i = p.search(/\/(gestao|cartao)(\/|$)/);
+      var github = /\.github\.io$/.test(location.hostname);
+      var raiz = i >= 0 ? p.slice(0, i) + '/' : github ? '/' + p.split('/')[1] + '/' : '/';
+      if (p !== raiz) location.replace(raiz + (i >= 0 ? '#' + p.slice(i) + location.search : ''));
+    </script>
+  </head>
+  <body></body>
+</html>

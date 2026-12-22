@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { fmtBRL } from '../lib/format';
 import { Barra } from '../ui/barra';
 import { Atualizado, Dados } from '../ui/estado';
+import { Barras } from '../ui/graficos';
 import { Tabela } from '../ui/tabela';
 import { useVendas } from './consultas';
 import { useGestao } from './contexto';
+import { maisVendidos } from './Resumo';
 
 export default function Vendas() {
   const { data } = useGestao();
@@ -38,8 +40,39 @@ export default function Vendas() {
                   <dd>{fmtBRL(t.liquido)}</dd>
                 </div>
               </dl>
+              <div className="duas">
+                <section>
+                  <h2>Quem mais vendeu</h2>
+                  <Barras
+                    vazio="As barracas aparecem na primeira venda."
+                    linhas={d.barracas
+                      .filter((b) => b.bruto > 0)
+                      .sort((a, b) => b.bruto - a.bruto)
+                      .map((b) => ({
+                        id: b.boothId,
+                        nome: b.nome,
+                        partes: [
+                          { nome: 'Repasse', cor: 1, valor: b.repasse },
+                          { nome: 'Fica no evento', cor: 2, valor: b.liquido },
+                        ],
+                      }))}
+                  />
+                </section>
+                <section>
+                  <h2>Mais vendidos {atual ? `de ${atual.nome}` : 'do evento'}</h2>
+                  <Barras
+                    vazio="Os produtos aparecem na primeira venda."
+                    linhas={maisVendidos(produtos, 6).map((p) => ({
+                      id: p.id,
+                      nome: p.descr,
+                      partes: [{ nome: `${p.qty} unidades`, cor: 1, valor: p.bruto }],
+                    }))}
+                  />
+                </section>
+              </div>
               <section>
                 <h2>Barracas</h2>
+                <p className="nota">Toque em uma barraca para ver só os produtos dela.</p>
                 <Tabela
                   nome="Vendas por barraca"
                   linhas={[...d.barracas].sort((a, b) => b.bruto - a.bruto)}

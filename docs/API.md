@@ -46,7 +46,7 @@ CPF vai só com números no login e no cadastro do visitante.
 | `PUT, DELETE .../barracas/:bid/usuarios/:userId` | `admin` |
 | `GET /eventos/:id/caixas?data` | Totais e linha por caixa, com `fechamento` ou `null` |
 | `GET /eventos/:id/vendas?data` | Totais, por barraca e por produto |
-| `GET /eventos/:id/resumo?data` | Totais, por dia e por turno |
+| `GET /eventos/:id/resumo?data` | Totais, por dia e por turno. Opcional: `horas: [{ date, hora: "18:00", cargas, vendas }]`, uma linha por hora de festa, inclusive as zeradas. Sem ela, o gráfico por hora não aparece |
 | `GET /eventos/:id/cartoes?busca&page&pageSize`, `GET .../cartoes/:cid` | Cartões com `saldo` |
 | `GET /eventos/:id/movimentos?data&cardId&type&status&busca&page&pageSize` | `type` aceita lista: `CARGA,VENDA`. Mais novo primeiro, ordem estável |
 | 🔑 `POST .../movimentos/:mid/cancelamento` | `motivo` |

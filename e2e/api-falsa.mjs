@@ -26,9 +26,9 @@ const novo = () => {
     const c = cartoes[i];
     const date = i % 2 ? '2026-11-24' : '2026-11-23';
     const base = { cardId: c.id, cardUid: c.uid, holder: c.holder, date, status: 'ATIVA', note: null };
-    movs.push({ ...base, id: ++id, time: `17:${String(i % 60).padStart(2, '0')}`, type: 'CARGA', amount: 50 + (i % 5) * 50, paymentMethod: formas[i % 5], caixaUserId: 1 + (i % 2), codCaixa: `CX0${1 + (i % 2)}` });
+    movs.push({ ...base, id: ++id, time: `${15 + [0, 1, 1, 2, 2, 2, 3, 3, 4, 5][i % 10]}:${String(i % 60).padStart(2, '0')}`, type: 'CARGA', amount: 50 + (i % 5) * 50, paymentMethod: formas[i % 5], caixaUserId: 1 + (i % 2), codCaixa: `CX0${1 + (i % 2)}` });
     const b = barracas[i % 2]; const p = b.products[b.id === 1 ? 0 : i % 3 ? 0 : 1];
-    movs.push({ ...base, id: ++id, time: `19:${String(i % 60).padStart(2, '0')}`, type: 'VENDA', amount: Number(p.preco) * 2, qty: 2, boothId: b.id, barraca: b.nome, productId: p.productId, produto: p.descr });
+    movs.push({ ...base, id: ++id, time: `${17 + [0, 1, 2, 2, 3, 3, 3, 4, 4, 5][i % 10]}:${String(i % 60).padStart(2, '0')}`, type: 'VENDA', amount: Number(p.preco) * 2, qty: 2, boothId: b.id, barraca: b.nome, productId: p.productId, produto: p.descr });
   }
   return {
     cliente: { nome: 'Organização de Teste', cnpj: '00.000.000/0001-00', contato: 'Contato', fone: '(11) 90000-0000', email: 'teste@example.com', logo: null },
@@ -115,7 +115,8 @@ function rota(m, p, q, b, chave) {
     const a = db.movs.filter((x) => x.status === 'ATIVA' && (!data || x.date === data)); const s = (t, l = a) => soma(l.filter((x) => x.type === t), (x) => x.amount); const v = vendas(data).totais;
     return { totais: { cargas: s('CARGA'), consumo: s('VENDA'), devolucoes: s('ZERAMENTO'), saldoCartoes: s('CARGA') - s('VENDA') - s('ZERAMENTO'), repasse: v.repasse, receita: v.liquido },
       dias: [...new Set(a.map((x) => x.date))].sort().map((date) => ({ date, cargas: s('CARGA', a.filter((x) => x.date === date)), vendas: s('VENDA', a.filter((x) => x.date === date)) })),
-      turnos: [{ turno: 'Dia, 6h às 18h', cargas: s('CARGA'), vendas: 0 }, { turno: 'Noite, 18h às 6h', cargas: 0, vendas: s('VENDA') }] };
+      turnos: [{ turno: 'Dia, 6h às 18h', cargas: s('CARGA'), vendas: 0 }, { turno: 'Noite, 18h às 6h', cargas: 0, vendas: s('VENDA') }],
+      horas: ['2026-11-23', '2026-11-24'].filter((d) => !data || d === data).flatMap((date) => [15, 16, 17, 18, 19, 20, 21, 22].map((h) => { const l = a.filter((x) => x.date === date && x.time.startsWith(String(h))); return { date, hora: `${h}:00`, cargas: s('CARGA', l), vendas: s('VENDA', l) }; })) };
   }
   if (rec === 'sangrias') {
     if (m === 'GET') return db.sangrias.filter((x) => !data || x.date === data);

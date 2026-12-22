@@ -1,5 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { API_URL } from '../lib/config';
 import { ApiError } from '../lib/http';
 
 export function Esqueleto({ linhas = 5 }: { linhas?: number }) {
@@ -57,7 +58,7 @@ export function Dados<T>({ q, linhas, children }: Props<T>) {
 }
 
 export function Atualizado({ q }: { q: UseQueryResult<unknown> }) {
-  if (!q.dataUpdatedAt) return null;
+  if (!q.dataUpdatedAt || !API_URL) return null;
   const h = new Date(q.dataUpdatedAt).toLocaleTimeString('pt-BR');
   return (
     <button type="button" className="btn-texto atualizado" onClick={() => void q.refetch()} title="Atualizar agora">

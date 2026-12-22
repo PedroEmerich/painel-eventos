@@ -11,14 +11,15 @@ test.beforeEach(async () => {
 });
 
 async function entrar(page: Page, onde: 'operador' | 'visitante') {
-  await page.goto(onde === 'operador' ? '/gestao' : '/cartao');
+  await page.goto(onde === 'operador' ? '/#/gestao' : '/#/cartao');
   await page.getByLabel('CPF').fill('52998224725');
   await page.getByLabel('Senha', { exact: true }).fill('certa');
   await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByLabel('CPF')).toHaveCount(0);
 }
 
 test('login recusa CPF inválido e mostra o erro do servidor', async ({ page }) => {
-  await page.goto('/gestao');
+  await page.goto('/#/gestao');
   await page.getByLabel('CPF').fill('11111111111');
   await page.getByLabel('Senha', { exact: true }).fill('x');
   await page.getByRole('button', { name: 'Entrar' }).click();
@@ -30,10 +31,12 @@ test('login recusa CPF inválido e mostra o erro do servidor', async ({ page }) 
 
 test('caixas: soma, filtro de data na URL e link mantém a data', async ({ page }) => {
   await entrar(page, 'operador');
+  await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible();
+  await page.getByRole('link', { name: 'Caixas', exact: true }).click();
   await expect(page.locator('.conta-saldo')).toContainText('9.420,00');
   await page.getByLabel('Data').selectOption('2026-11-24');
   await expect(page.locator('.conta-saldo')).toContainText('4.800,00');
-  await page.getByRole('link', { name: 'Vendas' }).click();
+  await page.getByRole('link', { name: 'Vendas', exact: true }).click();
   await expect(page).toHaveURL(/vendas\?data=2026-11-24/);
 });
 
@@ -123,16 +126,35 @@ test('relatório junta todas as páginas', async ({ page }) => {
 test('resposta fora do contrato vira erro que aponta o campo', async ({ page }) => {
   await entrar(page, 'operador');
   await expect(page.locator('.conta-saldo')).toBeVisible();
-  await post('/_falhar', { rota: '/vendas', vezes: 9, corpo: { totais: { bruto: 'abc' } } });
-  await page.getByRole('link', { name: 'Vendas' }).click();
-  await expect(page.getByRole('alert')).toContainText('campo "totais.bruto"');
+  await post('/_falhar', { rota: '/movimentos', vezes: 9, corpo: { items: 'abc' } });
+  await page.getByRole('link', { name: 'Auditoria' }).click();
+  await expect(page.getByRole('alert')).toContainText('campo "items"');
+});
+
+test('gráficos mostram valores com mouse e teclado', async ({ page }) => {
+  await entrar(page, 'operador');
+  const g = page.getByRole('group', { name: /por hora/ });
+  await g.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(g.getByRole('status')).toContainText('R$');
+  await g.hover();
+  await expect(g.getByRole('status')).toContainText('Consumo');
+  await expect(page.locator('.rosca').first()).toContainText('PIX');
+});
+
+test('recarregar qualquer tela não dá 404', async ({ page }) => {
+  await entrar(page, 'operador');
+  await page.getByRole('link', { name: 'Auditoria' }).click();
+  const r = await page.reload();
+  expect(r?.status()).toBe(200);
+  await expect(page.getByRole('heading', { name: 'Auditoria' })).toBeVisible();
 });
 
 test('401 volta para o login', async ({ page }) => {
   await entrar(page, 'operador');
   await expect(page.locator('.conta-saldo')).toBeVisible();
-  await post('/_falhar', { rota: '/vendas', status: 401, vezes: 1 });
-  await page.getByRole('link', { name: 'Vendas' }).click();
+  await post('/_falhar', { rota: '/movimentos', status: 401, vezes: 1 });
+  await page.getByRole('link', { name: 'Auditoria' }).click();
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
 });
 
@@ -159,7 +181,7 @@ test.describe('visitante no celular', () => {
 
   test('pagar: troca o código e avisa o débito', async ({ page }) => {
     await entrar(page, 'visitante');
-    await page.goto('/cartao/e/1/pagar');
+    await page.goto('/#/cartao/e/1/pagar');
     await expect(page.locator('.pagar-codigo')).toHaveText('EV-9482-7001');
     await post('/_debitar', { valor: 16 });
     await expect(page.getByText(/Saíram R\$\s16,00/)).toBeVisible();
@@ -168,8 +190,11 @@ test.describe('visitante no celular', () => {
 
   test('nenhuma tela estoura a largura', async ({ page }) => {
     await entrar(page, 'operador');
-    for (const t of ['caixas', 'vendas', 'cartoes/1', 'resumo', 'fechamento', 'auditoria', 'relatorios', 'barracas']) {
-      await page.goto(`/gestao/1/${t}`);
+    for (const t of ['resumo', 'caixas', 'vendas', 'cartoes/1', 'fechamento', 'auditoria', 'relatorios', 'barracas']) {
+      await page.goto(`/#/gestao/1/${t}`);
+      // Só o # muda, e isso não recarrega: garante que a tela medida é a nova.
+      await page.reload();
+      await expect(page.locator('#conteudo h1')).toBeVisible();
       await expect(page.locator('.esqueleto')).toHaveCount(0);
       const sobra = await page.evaluate(() => document.querySelector('#conteudo')!.scrollWidth - document.querySelector('#conteudo')!.clientWidth);
       expect(sobra, t).toBeLessThanOrEqual(0);
