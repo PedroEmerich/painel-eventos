@@ -9,6 +9,7 @@ import { Dados, Esqueleto, Vazio } from '../ui/estado';
 import { Icone } from '../ui/icone';
 import { datasDoEvento, GestaoContexto, TELAS } from './contexto';
 import { Entrar } from './Entrar';
+import { ZerarDados } from '../ui/ZerarDados';
 import { Paleta } from './Paleta';
 import Resumo from './Resumo';
 import { EventoForm } from './EventoForm';
@@ -169,9 +170,7 @@ function Painel({ nome }: { nome: string }) {
               Sair
             </button>
           ) : (
-            <span className="desligado">
-              <i className="ponto ponto-erro" /> Servidor não conectado
-            </span>
+            <ZerarDados />
           )}
         </div>
       </nav>

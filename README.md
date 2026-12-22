@@ -9,8 +9,11 @@ Endereços usam `#` (`/#/gestao`), então recarregar uma tela nunca dá 404, em 
 
 ## Sem o backend
 
-Enquanto `VITE_API_URL` não estiver definida, as telas abrem sem login, vazias e com valores zerados.
-O rodapé do menu mostra "Servidor não conectado" e nada é gravado. Não há dado fictício no site.
+Enquanto `VITE_API_URL` não estiver definida, as telas abrem sem login e com **dados fictícios** (`src/demo/`).
+O rodapé do menu avisa, e "Zerar dados" volta ao começo. Tudo fica só no navegador.
+
+Com a variável definida, o login volta e o pacote sai sem nenhum dado fictício. Para apagar de vez: remova `src/demo/`,
+`src/ui/ZerarDados.tsx` e a função `buscar` em `src/lib/http.ts`.
 
 ```bash
 npm install

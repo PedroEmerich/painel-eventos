@@ -98,7 +98,10 @@ function Detalhe({ id }: { id: string }) {
   });
   const movs = useMovimentos({ data, cardId: id, page });
   const { coluna, dialogo } = useAcoesMovimento();
-  useEffect(() => document.getElementById('conteudo')?.scrollTo(0, 0), []);
+  // Com chaves: no Chrome novo scrollTo devolve uma promessa, e o React a chamaria como limpeza.
+  useEffect(() => {
+    document.getElementById('conteudo')?.scrollTo(0, 0);
+  }, []);
 
   return (
     <Dados q={cartao} linhas={3}>

@@ -1,4 +1,4 @@
-/** Sem endereço, as telas abrem sem login e vazias (ver api/semServidor.ts). */
+/** Sem endereço, as telas abrem sem login e com dados fictícios (src/demo). */
 export const API_URL: string | null = import.meta.env.VITE_API_URL?.replace(/\/+$/, '') || null;
 
 export const TIMEOUT_MS = 15_000;
