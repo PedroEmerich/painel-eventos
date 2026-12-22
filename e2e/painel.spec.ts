@@ -1,0 +1,178 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const API = 'http://localhost:4174';
+const post = (rota: string, corpo: unknown = {}) => fetch(API + rota, { method: 'POST', body: JSON.stringify(corpo) });
+const chaves = async () => (await (await fetch(`${API}/_chaves`)).json()) as string[];
+
+// A API falsa guarda estado: um teste por vez.
+test.describe.configure({ mode: 'serial' });
+test.beforeEach(async () => {
+  await post('/_reset');
+});
+
+async function entrar(page: Page, onde: 'operador' | 'visitante') {
+  await page.goto(onde === 'operador' ? '/gestao' : '/cartao');
+  await page.getByLabel('CPF').fill('52998224725');
+  await page.getByLabel('Senha', { exact: true }).fill('certa');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+}
+
+test('login recusa CPF inválido e mostra o erro do servidor', async ({ page }) => {
+  await page.goto('/gestao');
+  await page.getByLabel('CPF').fill('11111111111');
+  await page.getByLabel('Senha', { exact: true }).fill('x');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByText('CPF inválido')).toBeVisible();
+  await page.getByLabel('CPF').fill('52998224725');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('alert')).toHaveText('CPF ou senha não conferem.');
+});
+
+test('caixas: soma, filtro de data na URL e link mantém a data', async ({ page }) => {
+  await entrar(page, 'operador');
+  await expect(page.locator('.conta-saldo')).toContainText('9.420,00');
+  await page.getByLabel('Data').selectOption('2026-11-24');
+  await expect(page.locator('.conta-saldo')).toContainText('4.800,00');
+  await page.getByRole('link', { name: 'Vendas' }).click();
+  await expect(page).toHaveURL(/vendas\?data=2026-11-24/);
+});
+
+test('sangria: falha do servidor mantém o formulário e reenvia com a mesma chave', async ({ page }) => {
+  await entrar(page, 'operador');
+  await page.getByRole('link', { name: 'Fechar caixas' }).click();
+  await page.getByRole('button', { name: 'Lançar sangria' }).click();
+  const d = page.getByRole('dialog');
+  await d.getByLabel('Caixa').selectOption('2');
+  await d.getByLabel('Valor').fill('15000');
+  await d.getByLabel('Motivo').fill('Cofre');
+  const enviadas: (string | undefined)[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().endsWith('/sangrias')) enviadas.push(r.headers()['idempotency-key']);
+  });
+  await post('/_falhar', { rota: '/sangrias', metodo: 'POST', status: 500, vezes: 1 });
+  await d.getByRole('button', { name: 'Lançar sangria' }).click();
+  await expect(d.getByRole('alert')).toContainText('O servidor falhou');
+  await expect(d.getByLabel('Valor')).toHaveValue('150,00');
+  await d.getByRole('button', { name: 'Lançar sangria' }).click();
+  await expect(d).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Sangrias' })).toContainText('150,00');
+  expect(enviadas).toHaveLength(2);
+  expect(enviadas[0]).toBeTruthy();
+  expect(enviadas[0]).toBe(enviadas[1]);
+});
+
+test('fechamento exige explicação quando há diferença', async ({ page }) => {
+  await entrar(page, 'operador');
+  await page.getByRole('link', { name: 'Fechar caixas' }).click();
+  await page.getByRole('row', { name: /CX02/ }).getByRole('button').click();
+  const d = page.getByRole('dialog');
+  await expect(d.getByLabel('Valor contado')).toHaveValue('');
+  await d.getByLabel('Valor contado').fill('479000');
+  await d.getByRole('button', { name: 'Salvar' }).click();
+  await expect(d.getByText('Explique a diferença')).toBeVisible();
+  await d.getByLabel('Observação').fill('Troco errado');
+  await d.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByRole('row', { name: /CX02/ })).toContainText('Falta R$ 10,00');
+});
+
+test('cartão: busca por Ctrl K, cancela venda e devolve saldo', async ({ page }) => {
+  await entrar(page, 'operador');
+  await expect(page.locator('.conta-saldo')).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox', { name: /Número do cartão/ }).fill('04A1B212');
+  await expect(page.getByRole('dialog').getByRole('option').first()).toContainText('Visitante 3');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cartao-saldo')).toContainText('118,00');
+  await page.getByRole('button', { name: 'Cancelar venda' }).click();
+  await page.getByRole('dialog').getByLabel('Motivo').fill('Pedido errado');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar venda' }).click();
+  await expect(page.locator('.cartao-saldo')).toContainText('150,00');
+  await expect(page.locator('tr.cancelada')).toContainText('Pedido errado');
+  await page.getByRole('button', { name: 'Devolver saldo' }).click();
+  const d = page.getByRole('dialog');
+  await d.getByLabel('Caixa').selectOption('1');
+  await d.getByRole('button', { name: /Devolver/ }).click();
+  await expect(page.locator('.cartao-saldo')).toContainText('0,00');
+  await expect(page.getByRole('button', { name: 'Devolver saldo' })).toBeDisabled();
+});
+
+test('auditoria: filtros e página ficam na URL', async ({ page }) => {
+  await entrar(page, 'operador');
+  await page.getByRole('link', { name: 'Auditoria' }).click();
+  await expect(page.getByText('1 a 50 de 128')).toBeVisible();
+  await page.getByRole('button', { name: 'Próxima' }).click();
+  await expect(page.getByText('51 a 100 de 128')).toBeVisible();
+  await page.getByLabel('Tipo').selectOption('CARGA');
+  await expect(page.getByText('1 a 50 de 64')).toBeVisible();
+  await page.getByLabel(/Cartão, titular/).fill('Visitante 12');
+  await expect(page).toHaveURL(/tipo=CARGA&busca=Visitante\+12/);
+  await expect(page.getByText('1 a 1 de 1')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('1 a 1 de 1')).toBeVisible();
+});
+
+test('relatório junta todas as páginas', async ({ page }) => {
+  await entrar(page, 'operador');
+  await page.getByRole('link', { name: 'Relatórios' }).click();
+  await page.getByRole('button', { name: 'Caixas, lançamento a lançamento' }).click();
+  const tabela = page.getByRole('region', { name: 'Lançamentos dos caixas' });
+  await expect(tabela.locator('tfoot')).toContainText('9.420,00');
+  await expect(tabela.locator('tbody tr')).toHaveCount(65);
+});
+
+test('resposta fora do contrato vira erro que aponta o campo', async ({ page }) => {
+  await entrar(page, 'operador');
+  await expect(page.locator('.conta-saldo')).toBeVisible();
+  await post('/_falhar', { rota: '/vendas', vezes: 9, corpo: { totais: { bruto: 'abc' } } });
+  await page.getByRole('link', { name: 'Vendas' }).click();
+  await expect(page.getByRole('alert')).toContainText('campo "totais.bruto"');
+});
+
+test('401 volta para o login', async ({ page }) => {
+  await entrar(page, 'operador');
+  await expect(page.locator('.conta-saldo')).toBeVisible();
+  await post('/_falhar', { rota: '/vendas', status: 401, vezes: 1 });
+  await page.getByRole('link', { name: 'Vendas' }).click();
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+});
+
+test.describe('visitante no celular', () => {
+  test.use({ viewport: { width: 390, height: 800 } });
+
+  test('recarga: limite, PIX, volta do banco e saldo novo', async ({ page }) => {
+    await entrar(page, 'visitante');
+    await page.getByRole('link', { name: /Festa de Teste/ }).click();
+    await page.getByRole('link', { name: 'Recarga', exact: true }).click();
+    await page.getByLabel(/digite o valor/).fill('200');
+    await page.getByRole('button', { name: /Gerar PIX/ }).click();
+    await expect(page.getByText('O mínimo é')).toBeVisible();
+    await page.getByRole('button', { name: '50 reais' }).click();
+    await page.getByRole('button', { name: /Gerar PIX de R\$\s50,00/ }).click();
+    await expect(page.getByRole('heading', { name: /Pague/ })).toBeVisible();
+    expect(await chaves()).toHaveLength(1);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: /Pague/ })).toBeVisible();
+    await post('/_pagar');
+    await expect(page.getByRole('heading', { name: /50,00 no cartão/ })).toBeVisible();
+    await expect(page.getByText(/Saldo agora/)).toContainText('135,50');
+  });
+
+  test('pagar: troca o código e avisa o débito', async ({ page }) => {
+    await entrar(page, 'visitante');
+    await page.goto('/cartao/e/1/pagar');
+    await expect(page.locator('.pagar-codigo')).toHaveText('EV-9482-7001');
+    await post('/_debitar', { valor: 16 });
+    await expect(page.getByText(/Saíram R\$\s16,00/)).toBeVisible();
+    await expect(page.locator('.pagar-codigo')).toHaveText('EV-9482-7002');
+  });
+
+  test('nenhuma tela estoura a largura', async ({ page }) => {
+    await entrar(page, 'operador');
+    for (const t of ['caixas', 'vendas', 'cartoes/1', 'resumo', 'fechamento', 'auditoria', 'relatorios', 'barracas']) {
+      await page.goto(`/gestao/1/${t}`);
+      await expect(page.locator('.esqueleto')).toHaveCount(0);
+      const sobra = await page.evaluate(() => document.querySelector('#conteudo')!.scrollWidth - document.querySelector('#conteudo')!.clientWidth);
+      expect(sobra, t).toBeLessThanOrEqual(0);
+    }
+  });
+});
