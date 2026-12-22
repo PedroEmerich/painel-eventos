@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import * as api from '../api/gestao';
 import { API_URL } from '../lib/config';
 import { fmtData } from '../lib/format';
@@ -21,7 +21,8 @@ const Fechamento = lazy(() => import('./Fechamento'));
 const Auditoria = lazy(() => import('./Auditoria'));
 const Relatorios = lazy(() => import('./Relatorios'));
 const Evento = lazy(() => import('./Evento'));
-const Barracas = lazy(() => import('./Barracas'));
+const Eventos = lazy(() => import('./Eventos'));
+const Barraca = lazy(() => import('./Barraca'));
 const Conferencia = lazy(() => import('./Conferencia'));
 const Organizador = lazy(() => import('./Organizador'));
 
@@ -94,9 +95,11 @@ function Painel({ nome }: { nome: string }) {
     return () => removeEventListener('keydown', f);
   }, []);
 
-  const nomeTela = TELAS.flatMap((g) => [...g.itens]).find((i) => i.rota === tela)?.nome;
+  // Evento e barraca ficam dentro de Eventos.
+  const noMenu = tela === 'evento' ? 'eventos' : tela;
+  const nomeTela = TELAS.flatMap((g) => [...g.itens]).find((i) => i.rota === noMenu)?.nome;
   // Estas telas não mudam com a data. Filtro parado ali só confunde.
-  const usaData = !['fechamento', 'evento', 'barracas', 'conferencia', 'organizador'].includes(tela);
+  const usaData = !['fechamento', 'eventos', 'evento', 'conferencia', 'organizador'].includes(tela);
   const trocarData = (v: string) =>
     setParams(
       (p) => {
@@ -157,9 +160,13 @@ function Painel({ nome }: { nome: string }) {
           <div key={g.grupo}>
             <h2>{g.grupo}</h2>
             {g.itens.map((i) => (
-              <NavLink key={i.rota} to={`/gestao/${eventId}/${i.rota}${dataBusca}`}>
+              <Link
+                key={i.rota}
+                to={`/gestao/${eventId}/${i.rota}${dataBusca}`}
+                {...(i.rota === noMenu && { className: 'active', 'aria-current': 'page' })}
+              >
                 <Icone nome={i.rota} /> {i.nome}
-              </NavLink>
+              </Link>
             ))}
           </div>
         ))}
@@ -190,7 +197,9 @@ function Painel({ nome }: { nome: string }) {
                 <Route path="auditoria" element={<Auditoria />} />
                 <Route path="relatorios" element={<Relatorios />} />
                 <Route path="evento" element={<Evento />} />
-                <Route path="barracas" element={<Barracas />} />
+                <Route path="evento/barracas/:boothId" element={<Barraca />} />
+                <Route path="eventos" element={<Eventos />} />
+                <Route path="barracas" element={<Navigate to="../evento" replace />} />
                 <Route path="conferencia" element={<Conferencia />} />
                 <Route path="organizador" element={<Organizador />} />
                 <Route path="*" element={<Vazio>Tela não encontrada. Use o menu.</Vazio>} />
