@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { respostaVazia } from '../api/semServidor';
 import { API_URL, TIMEOUT_MS } from './config';
 import { getSessao, setSessao, type Perfil } from './session';
 
@@ -56,16 +57,18 @@ export function montarUrl(base: string, path: string, query: Query = {}) {
   return base + path + (s ? `?${s}` : '');
 }
 
-/** Escrito com import.meta.env direto para o pacote real não carregar a demonstração. */
-const buscar: (url: string, init: RequestInit) => Promise<Response> =
-  import.meta.env.VITE_DEMO === '1' ? async (u, i) => (await import('../demo/api')).fetchDemo(u, i) : (u, i) => fetch(u, i);
-
 export async function request<S extends z.ZodType>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   { schema, perfil, query, body, signal, idempotencia }: Opcoes<S>,
 ): Promise<z.output<S>> {
-  if (!API_URL) throw new ApiError('contrato', 'VITE_API_URL não está configurada.');
+  if (!API_URL) {
+    const vazia = respostaVazia(method, path);
+    if (vazia === undefined) {
+      throw new ApiError('http', body === undefined ? 'Servidor ainda não conectado.' : 'Servidor ainda não conectado. Nada foi salvo.');
+    }
+    return schema.parse(vazia);
+  }
 
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -78,7 +81,7 @@ export async function request<S extends z.ZodType>(
   let ok: boolean;
   let texto: string;
   try {
-    const res = await buscar(montarUrl(API_URL, path, query), {
+    const res = await fetch(montarUrl(API_URL, path, query), {
       method,
       headers,
       signal: signal ? AbortSignal.any([signal, limite]) : limite,

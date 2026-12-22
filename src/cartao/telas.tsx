@@ -6,6 +6,7 @@ import type { ItemCardapio, Lancamento } from '../api/schemas';
 import { fmtBRL, fmtDiaMes } from '../lib/format';
 import { Escolha, Texto } from '../ui/campos';
 import { Dados, Paginacao, Vazio } from '../ui/estado';
+import { Rosca } from '../ui/graficos';
 import { useCartao, useEventId } from './consultas';
 
 function useExtrato(tipo: string, page: number, pageSize: number) {
@@ -52,9 +53,10 @@ export function Inicio() {
         {(c) => (
           <>
             <section className="barraca">
-              <Link to="/cartao">{c.evento.nome}. Trocar evento</Link>
+              <Link to="/cartao">{c.evento.nome ? `${c.evento.nome}. Trocar evento` : 'Escolher evento'}</Link>
+              <div className="carteira">
+              <small>Saldo</small>
               <h1>
-                <span className="so-leitor">Saldo </span>
                 {oculto ? 'R$ ••••' : fmtBRL(c.saldo)}
               </h1>
               <button
@@ -72,10 +74,10 @@ export function Inicio() {
                 {oculto ? 'Mostrar saldo' : 'Ocultar saldo'}
               </button>
               <p>
-                {c.titular}
-                <br />
-                Cartão {c.uid}
+                <span>{c.titular || 'Sem titular'}</span>
+                <span className="num">{c.uid || 'Sem cartão'}</span>
               </p>
+              </div>
             </section>
             {c.status === 'BLOQUEADO' ? (
               <p className="erro-caixa">Cartão bloqueado. Procure um caixa do evento com documento.</p>
@@ -134,9 +136,16 @@ export function Extrato() {
       <Dados q={q} linhas={8}>
         {(d) => (
           <>
-            <p className="nota">
-              Entraram {fmtBRL(d.totalCreditos)}. Saíram {fmtBRL(d.totalDebitos)}.
-            </p>
+            <section>
+              <Rosca
+                titulo="Recebido"
+                fatias={[
+                  { nome: 'Saiu', cor: 2, valor: d.totalDebitos },
+                  { nome: 'Ainda no cartão', cor: 1, valor: Math.max(0, d.totalCreditos - d.totalDebitos) },
+                ]}
+              />
+              <p className="nota">Entraram {fmtBRL(d.totalCreditos)} até agora.</p>
+            </section>
             {d.items.length ? <Lancamentos itens={d.items} /> : <Vazio>Nenhum lançamento aqui.</Vazio>}
             <Paginacao {...d} ir={setPage} />
           </>

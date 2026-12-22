@@ -30,9 +30,10 @@ export default function Cartoes() {
   const base = `/gestao/${evento.id}/cartoes`;
 
   return (
+    <>
+    <h1>Cartões</h1>
     <div className={cardId ? 'mestre com-detalhe' : 'mestre'}>
       <section className="mestre-lista">
-        <h1>Cartões</h1>
         <Texto
           label="Buscar por número ou titular"
           type="search"
@@ -83,6 +84,7 @@ export default function Cartoes() {
         )}
       </section>
     </div>
+    </>
   );
 }
 

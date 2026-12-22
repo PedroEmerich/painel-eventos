@@ -1,14 +1,15 @@
-name: Publicar demonstração
+name: Publicar site
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: publicar-site
   cancel-in-progress: true
 jobs:
   publicar:
@@ -23,11 +24,25 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:demo -- --base=/${{ github.event.repository.name }}/
-      # Pages não conhece as rotas do front: 404.html abre o app em qualquer endereço.
-      - run: cp dist/index.html dist/404.html
+      - run: npm test
+      # Backend pronto: crie a variável VITE_API_URL em Settings, Secrets and variables, Actions, Variables.
+      - run: npm run build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+      # Com Pages em "Deploy from a branch", o GitHub publica o código cru em paralelo.
+      # Quem termina por último fica no ar, então esperamos a outra publicação acabar.
+      - name: Esperar a publicação automática por branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 30); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=dynamic&per_page=20" \
+              --jq '[.workflow_runs[] | select(.name == "pages build and deployment" and .status != "completed")] | length')
+            [ "$n" = 0 ] && exit 0
+            sleep 5
+          done
       - id: pages
         uses: actions/deploy-pages@v5

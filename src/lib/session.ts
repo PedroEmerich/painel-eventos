@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { DEMO } from './config';
+import { API_URL } from './config';
 
 export type Perfil = 'operador' | 'visitante';
 export interface Sessao {
@@ -33,10 +33,11 @@ function ler(p: Perfil): Sessao | null {
   return null;
 }
 
-const SESSAO_DEMO: Sessao = { token: 'demo', nome: 'Demonstração' };
+/** Sem servidor não há login: as telas abrem direto. */
+const SEM_LOGIN: Sessao = { token: '', nome: '' };
 
 export function getSessao(p: Perfil): Sessao | null {
-  if (DEMO) return SESSAO_DEMO;
+  if (!API_URL) return SEM_LOGIN;
   const atual = cache[p];
   if (atual !== undefined) return atual;
   return (cache[p] = ler(p));

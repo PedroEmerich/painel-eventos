@@ -12,6 +12,7 @@ export function Entrar() {
   });
   return (
     <main className="entrar">
+      <div className="toldo" aria-hidden="true" />
       <form onSubmit={onSubmit}>
         <h1>GateVendas</h1>
         <p>Gestão do evento. Entre com o CPF do seu cadastro.</p>

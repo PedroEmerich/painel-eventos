@@ -5,6 +5,7 @@ import * as api from '../api/gestao';
 import type { Caixa, Sangria } from '../api/schemas';
 import { agora, fmtBRL, fmtData, fmtHora, fmtSinal, lerDinheiro } from '../lib/format';
 import { Dinheiro, Escolha, Texto } from '../ui/campos';
+import { Barra } from '../ui/barra';
 import { Dados } from '../ui/estado';
 import { CampoInvalido, Dialogo, useIdempotencia } from '../ui/form';
 import { Tabela } from '../ui/tabela';
@@ -55,9 +56,13 @@ export default function Fechamento() {
           const fechados = lista.filter((c) => c.fechamento?.status === 'FECHADO').length;
           return (
             <>
-              <p className="nota">
-                {fechados} de {lista.length} fechados. Valores do evento inteiro.
-              </p>
+              <section className="andamento">
+                <h2>
+                  {fechados} de {lista.length} fechados
+                </h2>
+                <Barra valor={fechados} max={lista.length} />
+                <p className="nota">Valores do evento inteiro. Diferença zero quer dizer que o caixa bateu.</p>
+              </section>
               <Tabela
                 nome="Conferência dos caixas"
                 linhas={lista}

@@ -3,10 +3,11 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useParams } from 'react-router';
 import * as api from '../api/visitante';
 import type { EventoVisitante } from '../api/schemas';
-import { DEMO } from '../lib/config';
+import { API_URL } from '../lib/config';
 import { fmtBRL } from '../lib/format';
 import { setSessao, useSessao } from '../lib/session';
 import { Dados, Esqueleto, Vazio } from '../ui/estado';
+import { Icone } from '../ui/icone';
 import { CriarConta, Entrar, RecuperarSenha } from './Conta';
 import { Cardapio, Extrato, Inicio } from './telas';
 
@@ -64,7 +65,7 @@ function Eventos({ nome }: { nome: string }) {
                 <li key={e.id}>
                   <Link to={`/cartao/e/${encodeURIComponent(e.id)}`}>
                     <span>
-                      <b>{e.nome}</b>
+                      <b>{e.nome || 'Nenhum evento ainda'}</b>
                       <small>{[e.periodo, e.local].filter(Boolean).join(', ')}</small>
                       <small className={e.situacao === 'EM_ANDAMENTO' ? 'entra' : undefined}>{SITUACAO[e.situacao]}</small>
                     </span>
@@ -78,12 +79,16 @@ function Eventos({ nome }: { nome: string }) {
           )
         }
       </Dados>
-      {!DEMO && (
+      {API_URL ? (
         <p className="sair">
           {nome}{' '}
           <button type="button" className="btn-texto" onClick={() => setSessao('visitante', null)}>
             Sair
           </button>
+        </p>
+      ) : (
+        <p className="desligado">
+          <i className="ponto ponto-erro" /> Servidor não conectado
         </p>
       )}
     </main>
@@ -109,14 +114,20 @@ function Evento() {
       </main>
       <nav className="rodape" aria-label="Cartão">
         <NavLink end to={base}>
-          Cartão
+          <Icone nome="cartoes" /> Cartão
         </NavLink>
-        <NavLink to={`${base}/recarga`}>Recarga</NavLink>
+        <NavLink to={`${base}/recarga`}>
+          <Icone nome="recarga" /> Recarga
+        </NavLink>
         <NavLink to={`${base}/pagar`} className="rodape-pagar">
-          Pagar
+          <Icone nome="pagar" /> Pagar
         </NavLink>
-        <NavLink to={`${base}/cardapio`}>Cardápio</NavLink>
-        <NavLink to={`${base}/extrato`}>Extrato</NavLink>
+        <NavLink to={`${base}/cardapio`}>
+          <Icone nome="cardapio" /> Cardápio
+        </NavLink>
+        <NavLink to={`${base}/extrato`}>
+          <Icone nome="extrato" /> Extrato
+        </NavLink>
       </nav>
     </>
   );

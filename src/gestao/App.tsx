@@ -2,19 +2,20 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import * as api from '../api/gestao';
-import { DEMO } from '../lib/config';
+import { API_URL } from '../lib/config';
 import { fmtData } from '../lib/format';
 import { setSessao, useSessao } from '../lib/session';
 import { Dados, Esqueleto, Vazio } from '../ui/estado';
+import { Icone } from '../ui/icone';
 import { datasDoEvento, GestaoContexto, TELAS } from './contexto';
 import { Entrar } from './Entrar';
 import { Paleta } from './Paleta';
-import Caixas from './Caixas';
+import Resumo from './Resumo';
 import { EventoForm } from './EventoForm';
 
 const Vendas = lazy(() => import('./Vendas'));
 const Cartoes = lazy(() => import('./Cartoes'));
-const Resumo = lazy(() => import('./Resumo'));
+const Caixas = lazy(() => import('./Caixas'));
 const Fechamento = lazy(() => import('./Fechamento'));
 const Auditoria = lazy(() => import('./Auditoria'));
 const Relatorios = lazy(() => import('./Relatorios'));
@@ -52,7 +53,7 @@ function Inicio() {
       <Dados q={q}>
         {(evs) => {
           const p = evs[0];
-          if (p) return <Navigate to={`${p.id}/caixas`} replace />;
+          if (p) return <Navigate to={`${p.id}/resumo`} replace />;
           return (
             <>
               <h1>Cadastre o primeiro evento</h1>
@@ -75,7 +76,7 @@ function Painel({ nome }: { nome: string }) {
   const eventos = useEventos();
   const dias = useQuery({ queryKey: ['ev', eventId, 'dias'], queryFn: ({ signal }) => api.getDias(eventId, signal) });
   const evento = eventos.data?.find((e) => e.id === eventId);
-  const tela = pathname.split('/')[3] ?? 'caixas';
+  const tela = pathname.split('/')[3] ?? 'resumo';
   const data = params.get('data') ?? '';
   const datas = useMemo(() => datasDoEvento(dias.data ?? []), [dias.data]);
   const valor = useMemo(() => (evento ? { evento, dias: dias.data ?? [], data } : null), [evento, dias.data, data]);
@@ -109,12 +110,12 @@ function Painel({ nome }: { nome: string }) {
 
   return (
     <div className="painel">
-      <a className="pular" href="#conteudo">
+      <button type="button" className="pular" onClick={() => document.getElementById('conteudo')?.focus()}>
         Pular para o conteúdo
-      </a>
+      </button>
       <header className="topo">
         <button type="button" className="btn-menu" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}>
-          Menu
+          <Icone nome="menu" /> Menu
         </button>
         <label className="topo-campo topo-evento">
           <span>Evento</span>
@@ -122,7 +123,7 @@ function Painel({ nome }: { nome: string }) {
             {!evento && <option value={eventId}>Escolha</option>}
             {eventos.data?.map((e) => (
               <option key={e.id} value={e.id}>
-                {e.nome}
+                {e.nome || 'Nenhum evento'}
               </option>
             ))}
           </select>
@@ -142,27 +143,35 @@ function Painel({ nome }: { nome: string }) {
           </label>
         )}
         <button type="button" className="topo-busca" onClick={() => setPaleta(true)}>
-          Buscar cartão ou tela <kbd>Ctrl K</kbd>
+          <Icone nome="busca" /> Buscar cartão ou tela <kbd>Ctrl K</kbd>
         </button>
       </header>
 
+      {menu && <button type="button" className="cortina" aria-label="Fechar menu" onClick={() => setMenu(false)} />}
       <nav id="menu" className={menu ? 'lado aberto' : 'lado'} aria-label="Telas">
+        <Link to="/" className="marca-nome">
+          <img src="./favicon.svg" alt="" /> GateVendas
+        </Link>
         {TELAS.map((g) => (
           <div key={g.grupo}>
             <h2>{g.grupo}</h2>
             {g.itens.map((i) => (
               <NavLink key={i.rota} to={`/gestao/${eventId}/${i.rota}${dataBusca}`}>
-                {i.nome}
+                <Icone nome={i.rota} /> {i.nome}
               </NavLink>
             ))}
           </div>
         ))}
         <div className="lado-pe">
-          <span>{nome}</span>
-          {!DEMO && (
+          {nome && <span>{nome}</span>}
+          {API_URL ? (
             <button type="button" className="btn-texto" onClick={() => setSessao('operador', null)}>
               Sair
             </button>
+          ) : (
+            <span className="desligado">
+              <i className="ponto ponto-erro" /> Servidor não conectado
+            </span>
           )}
         </div>
       </nav>
@@ -173,7 +182,7 @@ function Painel({ nome }: { nome: string }) {
             {paleta && <Paleta fechar={() => setPaleta(false)} busca={dataBusca} />}
             <Suspense fallback={<Esqueleto />}>
               <Routes key={eventId}>
-                <Route index element={<Navigate to={`caixas${search}`} replace />} />
+                <Route index element={<Navigate to={`resumo${search}`} replace />} />
                 <Route path="caixas" element={<Caixas />} />
                 <Route path="vendas" element={<Vendas />} />
                 <Route path="cartoes/:cardId?" element={<Cartoes />} />

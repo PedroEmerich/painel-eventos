@@ -5,26 +5,28 @@ Front-end do GateVendas. Duas áreas no mesmo projeto, baixadas em separado:
 - `/gestao`: organizador e supervisor. Caixas, vendas, cartões, fechamento, auditoria, relatórios e cadastros.
 - `/cartao`: visitante, no celular. Saldo, recarga PIX, QR de pagamento, cardápio e extrato.
 
-O backend está em desenvolvimento em outro lugar. Até ele chegar, use a demonstração.
+Endereços usam `#` (`/#/gestao`), então recarregar uma tela nunca dá 404, em qualquer hospedagem.
 
-## Ver com dados fictícios
+## Sem o backend
+
+Enquanto `VITE_API_URL` não estiver definida, as telas abrem sem login, vazias e com valores zerados.
+O rodapé do menu mostra "Servidor não conectado" e nada é gravado. Não há dado fictício no site.
 
 ```bash
 npm install
 ```
 
 ```bash
-npm run demo
+npm run dev
 ```
 
-Abre sem login. Os dados ficam só no navegador, e "Zerar dados" volta ao começo.
+## GitHub Pages
 
-No GitHub Pages: em Settings, Pages, Source, escolha **GitHub Actions**. Cada envio para `main` publica a demonstração.
+Cada envio para `main` testa, monta e publica o site. Em Settings, Pages, Source, prefira **GitHub Actions**:
+com "Deploy from a branch" o GitHub também publica o código cru, e o robô precisa esperar para publicar por cima.
 
-### Tirar a demonstração
-
-Para usar o backend real basta `npm run build` com `VITE_API_URL`: o pacote sai sem dado fictício e com login.
-Para apagar de vez: remova `src/demo/`, `.env.demo` e os trechos com `DEMO` (`grep -rn DEMO src`).
+Backend pronto: em Settings, Secrets and variables, Actions, aba Variables, crie `VITE_API_URL` com o endereço
+(HTTPS e com CORS liberado para o site) e rode "Publicar site" de novo. O login volta sozinho.
 
 ## Rodar com o backend
 
@@ -59,11 +61,12 @@ nova: `npx playwright install chromium`.
 
 ## Publicar
 
-`npm run build` gera `dist/`. O servidor precisa devolver `index.html` para qualquer rota e usar HTTPS
+`npm run build` gera `dist/`. Qualquer servidor de arquivos serve. Use HTTPS
 (copiar PIX e manter a tela acesa dependem disso).
 
 ## Onde mexer
 
 - `src/api/`: rotas e formato das respostas. Contrato em [docs/API.md](docs/API.md).
 - `src/lib/http.ts`: token, tempo limite e erros.
-- `src/estilo.css`: cores e medidas, no topo do arquivo.
+- `src/estilo.css`: cores, vidro e sombras, no topo do arquivo.
+- `src/ui/graficos.tsx`: gráficos em SVG, sem biblioteca.
