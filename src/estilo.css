@@ -183,7 +183,7 @@ legend { padding-right: 8px; }
 .estreita { max-width: 640px; }
 
 /* ---------- Painel ---------- */
-.painel { display: grid; grid-template: auto 1fr / 208px minmax(0, 1fr); height: 100dvh; }
+.painel { display: grid; grid-template: auto 1fr / 208px minmax(0, 1fr); height: calc(100dvh - var(--faixa, 0px)); }
 .topo { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; padding: 8px 20px; background: var(--lona); color: #fff; }
 .topo-campo { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .topo-campo span { font-size: 0.875rem; color: #cfe3e5; }
@@ -308,6 +308,13 @@ details summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
 .visita .filtros { grid-template-columns: 1fr 1fr; }
 
 
+/* Faixa da demonstração */
+:root:has(.faixa-demo) { --faixa: 40px; }
+.faixa-demo { display: flex; align-items: center; gap: 18px; height: 40px; padding: 0 20px; background: var(--milho); font-size: 0.875rem; white-space: nowrap; overflow-x: auto; }
+.faixa-demo a, .faixa-demo button { padding: 8px 0; border: 0; background: none; color: var(--tinta); font-weight: 600; text-decoration: none; }
+.faixa-demo a.active { text-decoration: underline; text-decoration-thickness: 2px; }
+.faixa-demo .faixa-aviso { margin-right: auto; }
+
 /* ---------- Telas menores ---------- */
 @media (max-width: 1180px) {
   .tabela { font-size: 0.875rem; font-stretch: 86%; }
@@ -316,13 +323,16 @@ details summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
 @media (max-width: 860px) {
   .painel { grid-template-columns: minmax(0, 1fr); }
   .btn-menu { display: block; }
+  .faixa-demo { gap: 14px; padding: 0 12px; }
+  .faixa-demo .faixa-aviso { display: none; }
+  .faixa-demo > a:first-child { margin-right: auto; }
   .topo { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
   .topo-campo span, kbd { display: none; }
   .topo-evento { flex: 1 1 0; }
   .topo-evento select { width: 100%; }
   .topo-busca { flex: 1 1 100%; margin: 0; text-align: left; }
   .lado { display: none; }
-  .lado.aberto { display: flex; position: fixed; z-index: 20; inset: 104px 0 0; border: 0; }
+  .lado.aberto { display: flex; position: fixed; z-index: 20; inset: calc(104px + var(--faixa, 0px)) 0 0; border: 0; }
   .lado.aberto a { padding-block: 12px; }
   #conteudo { padding: 18px 14px 56px; }
   .mestre { grid-template-columns: minmax(0, 1fr); }
@@ -367,7 +377,7 @@ details summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
 @media print {
   @page { margin: 12mm; }
   :root { background: #fff; font-size: 11px; }
-  .topo, .lado, .avisos, .nao-imprime, .sem-internet { display: none !important; }
+  .faixa-demo, .topo, .lado, .avisos, .nao-imprime, .sem-internet { display: none !important; }
   .painel { display: block; height: auto; }
   #conteudo { overflow: visible; padding: 0; }
   .papel { max-width: none; padding: 0; border: 0; }

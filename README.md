@@ -5,9 +5,28 @@ Front-end do GateVendas. Duas áreas no mesmo projeto, baixadas em separado:
 - `/gestao`: organizador e supervisor. Caixas, vendas, cartões, fechamento, auditoria, relatórios e cadastros.
 - `/cartao`: visitante, no celular. Saldo, recarga PIX, QR de pagamento, cardápio e extrato.
 
-Não há backend nem dado de exemplo aqui. Sem `VITE_API_URL`, o site mostra "API não configurada".
+O backend está em desenvolvimento em outro lugar. Até ele chegar, use a demonstração.
 
-## Rodar
+## Ver com dados fictícios
+
+```bash
+npm install
+```
+
+```bash
+npm run demo
+```
+
+Abre sem login. Os dados ficam só no navegador, e "Zerar dados" volta ao começo.
+
+No GitHub Pages: em Settings, Pages, Source, escolha **GitHub Actions**. Cada envio para `main` publica a demonstração.
+
+### Tirar a demonstração
+
+Para usar o backend real basta `npm run build` com `VITE_API_URL`: o pacote sai sem dado fictício e com login.
+Para apagar de vez: remova `src/demo/`, `.env.demo` e os trechos com `DEMO` (`grep -rn DEMO src`).
+
+## Rodar com o backend
 
 Node 20.19 ou mais novo.
 

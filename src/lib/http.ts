@@ -56,6 +56,10 @@ export function montarUrl(base: string, path: string, query: Query = {}) {
   return base + path + (s ? `?${s}` : '');
 }
 
+/** Escrito com import.meta.env direto para o pacote real não carregar a demonstração. */
+const buscar: (url: string, init: RequestInit) => Promise<Response> =
+  import.meta.env.VITE_DEMO === '1' ? async (u, i) => (await import('../demo/api')).fetchDemo(u, i) : (u, i) => fetch(u, i);
+
 export async function request<S extends z.ZodType>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
@@ -74,7 +78,7 @@ export async function request<S extends z.ZodType>(
   let ok: boolean;
   let texto: string;
   try {
-    const res = await fetch(montarUrl(API_URL, path, query), {
+    const res = await buscar(montarUrl(API_URL, path, query), {
       method,
       headers,
       signal: signal ? AbortSignal.any([signal, limite]) : limite,

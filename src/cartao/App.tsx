@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useParams } from 'react-router';
 import * as api from '../api/visitante';
 import type { EventoVisitante } from '../api/schemas';
+import { DEMO } from '../lib/config';
 import { fmtBRL } from '../lib/format';
 import { setSessao, useSessao } from '../lib/session';
 import { Dados, Esqueleto, Vazio } from '../ui/estado';
@@ -77,12 +78,14 @@ function Eventos({ nome }: { nome: string }) {
           )
         }
       </Dados>
-      <p className="sair">
-        {nome}{' '}
-        <button type="button" className="btn-texto" onClick={() => setSessao('visitante', null)}>
-          Sair
-        </button>
-      </p>
+      {!DEMO && (
+        <p className="sair">
+          {nome}{' '}
+          <button type="button" className="btn-texto" onClick={() => setSessao('visitante', null)}>
+            Sair
+          </button>
+        </p>
+      )}
     </main>
   );
 }

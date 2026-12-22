@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import * as api from '../api/gestao';
+import { DEMO } from '../lib/config';
 import { fmtData } from '../lib/format';
 import { setSessao, useSessao } from '../lib/session';
 import { Dados, Esqueleto, Vazio } from '../ui/estado';
@@ -158,9 +159,11 @@ function Painel({ nome }: { nome: string }) {
         ))}
         <div className="lado-pe">
           <span>{nome}</span>
-          <button type="button" className="btn-texto" onClick={() => setSessao('operador', null)}>
-            Sair
-          </button>
+          {!DEMO && (
+            <button type="button" className="btn-texto" onClick={() => setSessao('operador', null)}>
+              Sair
+            </button>
+          )}
         </div>
       </nav>
 

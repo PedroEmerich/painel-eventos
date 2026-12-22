@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { DEMO } from './config';
 
 export type Perfil = 'operador' | 'visitante';
 export interface Sessao {
@@ -32,7 +33,10 @@ function ler(p: Perfil): Sessao | null {
   return null;
 }
 
+const SESSAO_DEMO: Sessao = { token: 'demo', nome: 'Demonstração' };
+
 export function getSessao(p: Perfil): Sessao | null {
+  if (DEMO) return SESSAO_DEMO;
   const atual = cache[p];
   if (atual !== undefined) return atual;
   return (cache[p] = ler(p));
