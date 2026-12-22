@@ -285,7 +285,8 @@ kbd { margin-left: 10px; padding: 1px 7px; border-radius: 6px; background: rgb(1
 .lado-pe { margin-top: auto; padding: 8px 12px 0; display: grid; justify-items: start; font-size: 0.875rem; color: #cfe3e5; }
 .lado .btn-texto { color: #fff; }
 .lado :focus-visible, .carteira :focus-visible { outline-color: var(--milho); }
-.desligado { font-size: 0.875rem; }
+.desligado { display: grid; justify-items: start; gap: 2px; font-size: 0.875rem; }
+.desligado .btn-texto { margin-left: 21px; }
 .desligado .ponto { margin: 0 9px 0 4px; }
 .cortina { display: none; }
 #conteudo { grid-area: 1 / 2; overflow-y: auto; scroll-padding-top: 100px; padding: 104px 22px 56px 10px; }

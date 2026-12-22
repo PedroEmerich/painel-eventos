@@ -131,6 +131,14 @@ test('resposta fora do contrato vira erro que aponta o campo', async ({ page }) 
   await expect(page.getByRole('alert')).toContainText('campo "items"');
 });
 
+test('sair de um cartão aberto não derruba a tela', async ({ page }) => {
+  await entrar(page, 'operador');
+  await page.goto('/#/gestao/1/cartoes/1');
+  await expect(page.getByRole('heading', { name: /04A1B210/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Fechar caixas' }).click();
+  await expect(page.getByRole('heading', { name: 'Fechar caixas' })).toBeVisible();
+});
+
 test('gráficos mostram valores com mouse e teclado', async ({ page }) => {
   await entrar(page, 'operador');
   const g = page.getByRole('group', { name: /por hora/ });
