@@ -182,10 +182,31 @@ test('gráficos mostram valores com mouse e teclado', async ({ page }) => {
   const g = page.getByRole('group', { name: /por hora/ });
   await g.focus();
   await page.keyboard.press('ArrowRight');
-  await expect(g.getByRole('status')).toContainText('R$');
+  const dica = page.locator('.dica');
+  await expect(dica).toContainText('R$');
   await g.hover();
-  await expect(g.getByRole('status')).toContainText('Consumo');
+  await expect(dica).toContainText('Consumo');
   await expect(page.locator('.rosca').first()).toContainText('PIX');
+});
+
+test('dica das barras fica por cima da placa vizinha', async ({ page }) => {
+  await entrar(page, 'operador');
+  for (const tela of ['Caixas', 'Vendas']) {
+    await page.getByRole('link', { name: tela, exact: true }).click();
+    await expect(page.getByRole('heading', { name: tela, level: 1 })).toBeVisible();
+    await page.locator('.barras li').first().locator('.barras-trilho i').last().hover();
+    const dica = page.locator('.dica');
+    await expect(dica).toContainText('R$');
+    const visivel = await dica.evaluate((el: HTMLElement) => {
+      el.style.pointerEvents = 'auto';
+      const r = el.getBoundingClientRect();
+      const pontos = [r.left + 6, r.left + r.width / 2, r.right - 6];
+      return r.right <= innerWidth && pontos.every((x) => el.contains(document.elementFromPoint(x, r.top + r.height / 2)));
+    });
+    expect(visivel, tela).toBe(true);
+    await page.mouse.move(0, 0);
+    await expect(dica).toHaveCount(0);
+  }
 });
 
 test('recarregar qualquer tela não dá 404', async ({ page }) => {

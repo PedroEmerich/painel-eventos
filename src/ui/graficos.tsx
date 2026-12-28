@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { fmtBRL } from '../lib/format';
 
 /** Cor segue a série, nunca a posição no ranking. Ordem validada para daltonismo. */
@@ -34,6 +35,65 @@ function useLargura() {
     return () => o.disconnect();
   }, []);
   return { ref, w };
+}
+
+interface DicaProps {
+  /** Elemento apontado. */
+  alvo: Element;
+  /** Centro da dica dentro do alvo, em px. Sem ele, usa o meio. */
+  x?: number;
+  /** 'acima' flutua sobre o alvo; 'dentro' fica no topo dele. */
+  lugar: 'acima' | 'dentro';
+  fechar: () => void;
+  children: ReactNode;
+}
+
+/** Fica no body: dentro da placa de vidro, a placa vizinha passaria por cima. Nunca sai da janela. */
+function Dica({ alvo, x, lugar, fechar, children }: DicaProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const por = () => {
+    const el = ref.current;
+    if (!el) return;
+    const a = alvo.getBoundingClientRect();
+    const { offsetWidth: l, offsetHeight: h } = el;
+    const margem = 8;
+    const meio = a.left + (x ?? a.width / 2);
+    const esq = Math.max(margem, Math.min(meio - l / 2, document.documentElement.clientWidth - l - margem));
+    let topo = a.top - h - margem;
+    if (lugar === 'dentro') {
+      topo = Math.max(a.top + 4, (document.querySelector('.topo')?.getBoundingClientRect().bottom ?? 0) + margem);
+      // Gráfico rolado para fora: a dica não fica solta na tela.
+      if (topo + h > a.bottom) return fechar();
+    } else if (topo < margem) topo = a.bottom + margem;
+    el.style.left = `${esq}px`;
+    el.style.top = `${topo}px`;
+  };
+  const acoes = useRef({ por, fechar });
+  useLayoutEffect(() => {
+    acoes.current = { por, fechar };
+    por();
+  });
+  useEffect(() => {
+    const some = () => acoes.current.fechar();
+    const rola = () => (lugar === 'dentro' ? acoes.current.por() : some());
+    const toque = (e: PointerEvent) => {
+      if (!(e.target instanceof Node && alvo.contains(e.target))) some();
+    };
+    window.addEventListener('scroll', rola, true);
+    window.addEventListener('resize', some);
+    window.addEventListener('pointerdown', toque);
+    return () => {
+      window.removeEventListener('scroll', rola, true);
+      window.removeEventListener('resize', some);
+      window.removeEventListener('pointerdown', toque);
+    };
+  }, [alvo, lugar]);
+  return createPortal(
+    <div ref={ref} className="dica" role="status">
+      {children}
+    </div>,
+    document.body,
+  );
 }
 
 export function Legenda({ itens }: { itens: { nome: string; cor: Cor }[] }) {
@@ -151,8 +211,8 @@ export function Grafico({ tipo, nome, rotulos, series, vazio = 'O gráfico apare
           </svg>
         )}
         {!n && <p className="grafico-vazio">{vazio}</p>}
-        {at !== null && (
-          <div className="dica" role="status" style={{ left: Math.min(Math.max(x(at), 95), w - 95) }}>
+        {at !== null && ref.current && (
+          <Dica alvo={ref.current} x={x(at)} lugar="dentro" fechar={() => setSel(null)}>
             <span>{rotulos[at]}</span>
             {series.map((s) => (
               <p key={s.nome}>
@@ -160,7 +220,7 @@ export function Grafico({ tipo, nome, rotulos, series, vazio = 'O gráfico apare
                 <b>{fmtBRL(s.valores[at] ?? 0)}</b> {s.nome}
               </p>
             ))}
-          </div>
+          </Dica>
         )}
       </div>
     </figure>
@@ -235,6 +295,7 @@ export interface LinhaBarras {
 
 /** Barras deitadas, uma por linha, com uma ou mais partes. */
 export function Barras({ linhas, vazio }: { linhas: LinhaBarras[]; vazio: string }) {
+  const [sel, setSel] = useState<{ linha: string; parte: string; alvo: Element } | null>(null);
   const totais = linhas.map((l) => l.partes.reduce((s, p) => s + p.valor, 0));
   const max = Math.max(0, ...totais);
   if (!linhas.length)
@@ -247,6 +308,9 @@ export function Barras({ linhas, vazio }: { linhas: LinhaBarras[]; vazio: string
       </div>
     );
   const partes = linhas[0]?.partes ?? [];
+  // Lido dos dados atuais: se a tela atualiza com o mouse parado, o valor acompanha.
+  const linha = linhas.find((l) => l.id === sel?.linha);
+  const parte = linha?.partes.find((p) => p.nome === sel?.parte && p.valor > 0);
   return (
     <>
       {partes.length > 1 && <Legenda itens={partes} />}
@@ -265,7 +329,9 @@ export function Barras({ linhas, vazio }: { linhas: LinhaBarras[]; vazio: string
                       key={p.nome}
                       className={`serie${p.cor}`}
                       style={{ width: `${max > 0 ? (p.valor / max) * 100 : 0}%` }}
-                      data-dica={`${p.nome}: ${fmtBRL(p.valor)}${l.partes.length > 1 ? `, ${pct(p.valor, total)}%` : ''}`}
+                      onPointerEnter={(e) => setSel({ linha: l.id, parte: p.nome, alvo: e.currentTarget })}
+                      // No toque, a dica fica até tocar fora ou rolar.
+                      onPointerLeave={(e) => e.pointerType !== 'touch' && setSel(null)}
                     />
                   ))}
               </span>
@@ -273,6 +339,12 @@ export function Barras({ linhas, vazio }: { linhas: LinhaBarras[]; vazio: string
           );
         })}
       </ul>
+      {sel && linha && parte && (
+        <Dica alvo={sel.alvo} lugar="acima" fechar={() => setSel(null)}>
+          {parte.nome}: <b>{fmtBRL(parte.valor)}</b>
+          {linha.partes.length > 1 && `, ${pct(parte.valor, linha.partes.reduce((t, p) => t + p.valor, 0))}%`}
+        </Dica>
+      )}
     </>
   );
 }
