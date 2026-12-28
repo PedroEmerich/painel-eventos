@@ -246,6 +246,29 @@ test.describe('visitante no celular', () => {
     await expect(page.getByText(/Saldo agora/)).toContainText('135,50');
   });
 
+  test('cartão: o olho esconde e mostra o saldo, e lembra', async ({ page }) => {
+    await entrar(page, 'visitante');
+    await page.goto('/#/cartao/e/1');
+    const saldo = page.locator('.carteira h1');
+    await expect(saldo).toContainText('85,50');
+    await page.getByRole('button', { name: 'Ocultar saldo' }).click();
+    await expect(saldo).toHaveText('R$ ••••');
+    await page.reload();
+    await expect(saldo).toHaveText('R$ ••••');
+    await page.getByRole('button', { name: 'Mostrar saldo' }).click();
+    await expect(saldo).toContainText('85,50');
+  });
+
+  test('cardápio: filtro ligado continua legível com o mouse em cima', async ({ page }) => {
+    await entrar(page, 'visitante');
+    await page.goto('/#/cartao/e/1/cardapio');
+    const filtro = page.getByRole('group', { name: 'Categoria' }).getByRole('button').nth(1);
+    await filtro.click();
+    await expect(filtro).toHaveAttribute('aria-pressed', 'true');
+    await expect(filtro).toHaveCSS('background-color', 'rgb(11, 79, 92)');
+    await expect(filtro).toHaveCSS('color', 'rgb(255, 255, 255)');
+  });
+
   test('pagar: troca o código e avisa o débito', async ({ page }) => {
     await entrar(page, 'visitante');
     await page.goto('/#/cartao/e/1/pagar');

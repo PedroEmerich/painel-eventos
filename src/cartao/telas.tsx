@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import * as api from '../api/visitante';
 import type { ItemCardapio, Lancamento } from '../api/schemas';
 import { fmtBRL, fmtDiaMes } from '../lib/format';
-import { Escolha, Texto } from '../ui/campos';
+import { Texto } from '../ui/campos';
 import { Dados, Paginacao, Vazio } from '../ui/estado';
 import { Rosca } from '../ui/graficos';
 import { useCartao, useEventId } from './consultas';
@@ -55,28 +55,43 @@ export function Inicio() {
             <section className="barraca">
               <Link to="/cartao">{c.evento.nome ? `${c.evento.nome}. Trocar evento` : 'Escolher evento'}</Link>
               <div className="carteira">
-              <small>Saldo</small>
-              <h1>
-                {oculto ? 'R$ ••••' : fmtBRL(c.saldo)}
-              </h1>
-              <button
-                type="button"
-                className="btn-texto"
-                onClick={() => {
-                  setOculto(!oculto);
-                  try {
-                    localStorage.setItem(CHAVE_OCULTO, oculto ? '0' : '1');
-                  } catch {
-                    /* só não lembra na próxima */
-                  }
-                }}
-              >
-                {oculto ? 'Mostrar saldo' : 'Ocultar saldo'}
-              </button>
-              <p>
-                <span>{c.titular || 'Sem titular'}</span>
-                <span className="num">{c.uid || 'Sem cartão'}</span>
-              </p>
+                <div className="carteira-topo">
+                  <span className="carteira-marca">
+                    <img src="./favicon.svg" alt="" /> GateVendas
+                  </span>
+                  <button
+                    type="button"
+                    className={oculto ? 'olho olho-fechado' : 'olho'}
+                    aria-label={oculto ? 'Mostrar saldo' : 'Ocultar saldo'}
+                    onClick={() => {
+                      setOculto(!oculto);
+                      try {
+                        localStorage.setItem(CHAVE_OCULTO, oculto ? '0' : '1');
+                      } catch {
+                        /* só não lembra na próxima */
+                      }
+                    }}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+                      <circle cx="12" cy="12" r="3" />
+                      <path className="olho-risco" d="M4 4L20 20" pathLength="1" />
+                    </svg>
+                  </button>
+                </div>
+                <svg className="chip" viewBox="0 0 74 34" aria-hidden="true">
+                  <rect className="chip-metal" x="0.5" y="0.5" width="45" height="33" rx="6" />
+                  <path className="chip-trilha" d="M0.5 11.5H15.5V22.5H0.5M45.5 11.5H30.5V22.5H45.5M15.5 11.5C15.5 6 18 4 18 0.5M30.5 11.5C30.5 6 28 4 28 0.5M15.5 22.5C15.5 28 18 30 18 33.5M30.5 22.5C30.5 28 28 30 28 33.5" />
+                  <path className="chip-ondas" d="M55 12Q58 17 55 22M60.5 9Q65.5 17 60.5 25M66 6Q73 17 66 28" />
+                </svg>
+                <div>
+                  <small>Saldo</small>
+                  <h1>{oculto ? 'R$ ••••' : fmtBRL(c.saldo)}</h1>
+                </div>
+                <p>
+                  <span>{c.titular || 'Sem titular'}</span>
+                  <span className="num">{c.uid ? c.uid.replace(/(.{4})(?=.)/g, '$1 ') : 'Sem cartão'}</span>
+                </p>
               </div>
             </section>
             {c.status === 'BLOQUEADO' ? (
@@ -171,7 +186,6 @@ export function Cardapio() {
   const id = useEventId();
   const [busca, setBusca] = useState('');
   const [cat, setCat] = useState('');
-  const [barraca, setBarraca] = useState('');
   const q = useQuery({ queryKey: ['v', id, 'cardapio'], queryFn: ({ signal }) => api.getCardapio(id, signal), staleTime: 60_000 });
   return (
     <>
@@ -179,19 +193,11 @@ export function Cardapio() {
       <Dados q={q} linhas={8}>
         {(itens) => {
           const t = semAcento(busca.trim());
-          const vistos = itens.filter((i) => (!cat || i.categoria === cat) && (!barraca || i.barraca === barraca) && semAcento(`${i.nome} ${i.barraca}`).includes(t));
+          const vistos = itens.filter((i) => (!cat || i.categoria === cat) && semAcento(`${i.nome} ${i.barraca}`).includes(t));
           const porBarraca = agrupar(vistos);
           return (
             <>
-              <div className="filtros">
-                <Texto label="O que você procura?" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} />
-                <Escolha label="Barraca" value={barraca} onChange={(e) => setBarraca(e.target.value)}>
-                  <option value="">Todas</option>
-                  {[...new Set(itens.map((i) => i.barraca))].sort().map((b) => (
-                    <option key={b}>{b}</option>
-                  ))}
-                </Escolha>
-              </div>
+              <Texto label="O que você procura?" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} />
               <div className="abas" role="group" aria-label="Categoria">
                 {['', ...new Set(itens.map((i) => i.categoria))].map((c) => (
                   <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)}>
