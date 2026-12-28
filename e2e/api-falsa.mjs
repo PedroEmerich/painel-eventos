@@ -95,8 +95,8 @@ function rota(m, p, q, b, chave) {
   if (p === '/cliente') { if (m === 'PUT') db.cliente = b; return db.cliente; }
   if (p === '/eventos') return db.eventos;
   if (p === '/vendedores') return db.vendedores;
-  if (p === '/produtos') return db.produtos;
-  if (p === '/usuarios') return db.usuarios;
+  if (p === '/produtos') { if (m === 'POST') { const n = { ...b, id: 50 + db.produtos.length }; db.produtos.push(n); return n; } return db.produtos; }
+  if (p === '/usuarios') { if (m === 'POST') { const n = { ...b, id: 50 + db.usuarios.length }; db.usuarios.push(n); return n; } return db.usuarios; }
   if (p === '/visitante/eventos') return [{ id: 1, nome: 'Festa de Teste 2026', periodo: '23 e 24 de novembro', local: 'Praça Central', situacao: 'EM_ANDAMENTO', saldo: 85.5 }, { id: 2, nome: 'Encontro de Carros', periodo: '20 de dezembro', local: 'Pavilhão', situacao: 'PRE_RECARGA', saldo: 0 }];
   if ((r = p.match(/^\/visitante\/eventos\/\d+\/(.+)$/))) {
     if (r[1] === 'cartao') return { evento: { id: 1, nome: 'Festa de Teste 2026', situacao: 'EM_ANDAMENTO' }, uid: 'EV-9482', titular: 'Pessoa de Teste', status: 'ATIVO', saldo: 85.5 + db.extra, recargaMin: 5, recargaMax: 500 };
@@ -115,7 +115,6 @@ function rota(m, p, q, b, chave) {
     const a = db.movs.filter((x) => x.status === 'ATIVA' && (!data || x.date === data)); const s = (t, l = a) => soma(l.filter((x) => x.type === t), (x) => x.amount); const v = vendas(data).totais;
     return { totais: { cargas: s('CARGA'), consumo: s('VENDA'), devolucoes: s('ZERAMENTO'), saldoCartoes: s('CARGA') - s('VENDA') - s('ZERAMENTO'), repasse: v.repasse, receita: v.liquido },
       dias: [...new Set(a.map((x) => x.date))].sort().map((date) => ({ date, cargas: s('CARGA', a.filter((x) => x.date === date)), vendas: s('VENDA', a.filter((x) => x.date === date)) })),
-      turnos: [{ turno: 'Dia, 6h às 18h', cargas: s('CARGA'), vendas: 0 }, { turno: 'Noite, 18h às 6h', cargas: 0, vendas: s('VENDA') }],
       horas: ['2026-11-23', '2026-11-24'].filter((d) => !data || d === data).flatMap((date) => [15, 16, 17, 18, 19, 20, 21, 22].map((h) => { const l = a.filter((x) => x.date === date && x.time.startsWith(String(h))); return { date, hora: `${h}:00`, cargas: s('CARGA', l), vendas: s('VENDA', l) }; })) };
   }
   if (rec === 'sangrias') {
@@ -131,6 +130,7 @@ function rota(m, p, q, b, chave) {
     if (m === 'POST') { const v = db.vendedores.find((x) => x.id === +b.vendorId); const n = { id: 9, vendorId: v.id, nome: v.nome, products: [], users: [] }; db.barracas.push(n); return n; }
     const ba = db.barracas.find((x) => String(x.id) === id);
     if (sub === 'produtos' && m === 'PUT') { const e = ba.products.find((x) => String(x.productId) === subId); if (e) Object.assign(e, b); else { const pr = db.produtos.find((x) => String(x.id) === subId); ba.products.push({ productId: pr.id, cod: pr.cod, descr: pr.descr, ...b }); } }
+    if (sub === 'usuarios' && m === 'PUT') { const u = db.usuarios.find((x) => String(x.id) === subId); ba.users.push({ userId: u.id, nome: u.nome, codCaixa: u.codCaixa, ...b }); }
     return ok;
   }
   if (rec === 'cartoes') {

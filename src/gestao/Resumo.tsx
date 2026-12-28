@@ -5,7 +5,6 @@ import { INTERVALO_AO_VIVO_MS } from '../lib/config';
 import { fmtBRL, fmtDiaMes } from '../lib/format';
 import { Atualizado, Dados } from '../ui/estado';
 import { Barras, Grafico, Rosca, type Fatia } from '../ui/graficos';
-import { Tabela } from '../ui/tabela';
 import { useCaixas, useVendas } from './consultas';
 import { useGestao } from './contexto';
 
@@ -94,7 +93,7 @@ export default function Resumo() {
           <Dados q={caixas}>{(d) => <Rosca titulo="Cargas" fatias={formasDe(d.totais)} />}</Dados>
         </section>
       </div>
-      <div className="duas">
+      <div className="tres">
         <section>
           <h2>Barracas</h2>
           <Dados q={vendas}>
@@ -132,24 +131,6 @@ export default function Resumo() {
                   ),
                   partes: [{ nome: 'Vendido', cor: 1, valor: p.bruto }],
                 }))}
-              />
-            )}
-          </Dados>
-        </section>
-        <section>
-          <h2>Dia e noite</h2>
-          <Dados q={q}>
-            {({ turnos }) => (
-              <Tabela
-                nome="Movimento por turno"
-                linhas={turnos}
-                chave={(x) => x.turno}
-                vazio="Sem movimento ainda."
-                colunas={[
-                  { titulo: 'Turno', chefe: true, celula: (x) => x.turno },
-                  { titulo: 'Cargas', num: true, celula: (x) => fmtBRL(x.cargas) },
-                  { titulo: 'Consumo', num: true, celula: (x) => fmtBRL(x.vendas) },
-                ]}
               />
             )}
           </Dados>

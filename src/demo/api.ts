@@ -237,8 +237,6 @@ function responder(db: Banco, metodo: string, url: URL, b: Corpo): unknown {
       const ms = naData(doEvento(db.movimentos)).filter((m) => m.status === 'ATIVA');
       const s = (t: string, l = ms) => soma(l.filter((m) => m.type === t), (m) => m.amount);
       const v = vendas().totais;
-      const diurno = (m: Mov) => m.time >= '06:00' && m.time < '18:00';
-      const turno = (nome: string, l: Mov[]) => ({ turno: nome, cargas: s('CARGA', l), vendas: s('VENDA', l) });
       return {
         totais: { cargas: s('CARGA'), consumo: s('VENDA'), devolucoes: s('ZERAMENTO'), saldoCartoes: soma([s('CARGA'), -s('VENDA'), -s('ZERAMENTO')], (x) => x), repasse: v.repasse, receita: v.liquido },
         dias: [...new Set(ms.map((m) => m.date))].sort().map((date) => { const l = ms.filter((m) => m.date === date); return { date, cargas: s('CARGA', l), vendas: s('VENDA', l) }; }),
@@ -252,7 +250,6 @@ function responder(db: Banco, metodo: string, url: URL, b: Corpo): unknown {
             return { date, hora: `${h}:00`, cargas: s('CARGA', x), vendas: s('VENDA', x) };
           });
         }),
-        turnos: [turno('Dia, 6h às 18h', ms.filter(diurno)), turno('Noite, 18h às 6h', ms.filter((m) => !diurno(m)))],
       };
     }
     case 'sangrias': {

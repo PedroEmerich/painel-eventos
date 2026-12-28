@@ -38,7 +38,7 @@ CPF vai só com números no login e no cadastro do visitante.
 | Rota | Uso |
 |---|---|
 | `GET, PUT /cliente` | Organizador |
-| `GET, POST /eventos`, `PUT /eventos/:id` | Eventos |
+| `GET, POST /eventos`, `PUT /eventos/:id` | Eventos. A tela de cartões busca também os dias e as barracas de cada um |
 | `GET, POST /eventos/:id/dias`, `PUT, DELETE .../dias/:diaId` | Dias |
 | `GET, POST /vendedores`, `/produtos`, `/usuarios` | Cadastros. Nunca devolver senha |
 | `GET, POST /eventos/:id/barracas`, `DELETE .../barracas/:bid` | Barracas. POST envia `vendorId` |
@@ -46,7 +46,7 @@ CPF vai só com números no login e no cadastro do visitante.
 | `PUT, DELETE .../barracas/:bid/usuarios/:userId` | `admin` |
 | `GET /eventos/:id/caixas?data` | Totais e linha por caixa, com `fechamento` ou `null` |
 | `GET /eventos/:id/vendas?data` | Totais, por barraca e por produto |
-| `GET /eventos/:id/resumo?data` | Totais, por dia e por turno. Opcional: `horas: [{ date, hora: "18:00", cargas, vendas }]`, uma linha por hora de festa, inclusive as zeradas. Sem ela, o gráfico por hora não aparece |
+| `GET /eventos/:id/resumo?data` | Totais e por dia. Opcional: `horas: [{ date, hora: "18:00", cargas, vendas }]`, uma linha por hora de festa, inclusive as zeradas. Sem ela, o gráfico por hora não aparece |
 | `GET /eventos/:id/cartoes?busca&page&pageSize`, `GET .../cartoes/:cid` | Cartões com `saldo` |
 | `GET /eventos/:id/movimentos?data&cardId&type&status&busca&page&pageSize` | `type` aceita lista: `CARGA,VENDA`. Mais novo primeiro, ordem estável |
 | 🔑 `POST .../movimentos/:mid/cancelamento` | `motivo` |

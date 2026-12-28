@@ -3,12 +3,17 @@ import { salvarEvento } from '../api/gestao';
 import type { Evento } from '../api/schemas';
 import { lerDinheiro } from '../lib/format';
 import { Dinheiro, Logo, Texto } from '../ui/campos';
-import { useEnvio } from '../ui/form';
+import { Dialogo, useEnvio, type Leitor } from '../ui/form';
 import { avisar } from '../ui/toast';
 
-export function EventoForm({ evento, salvo }: { evento: Evento | null; salvo?: (e: Evento) => void }) {
+interface Props {
+  evento: Evento | null;
+  salvo?: (e: Evento) => void;
+}
+
+function useSalvarEvento({ evento, salvo }: Props) {
   const qc = useQueryClient();
-  const { onSubmit, enviando, erro, campos } = useEnvio(async (v) => {
+  return async (v: Leitor) => {
     const r = await salvarEvento(evento?.id ?? null, {
       codigo: v.t('codigo').toUpperCase(),
       nome: v.t('nome'),
@@ -20,19 +25,41 @@ export function EventoForm({ evento, salvo }: { evento: Evento | null; salvo?: (
     await qc.invalidateQueries({ queryKey: ['eventos'] });
     avisar('Evento salvo.');
     salvo?.(r);
-  });
+  };
+}
+
+function Campos({ evento, erros }: { evento: Evento | null; erros: Record<string, string> }) {
   return (
-    <form className="ficha" onSubmit={onSubmit}>
+    <>
+      <Texto label="Nome" name="nome" required maxLength={120} defaultValue={evento?.nome} erro={erros.nome} />
       <div className="linha">
-        <Texto label="Código" name="codigo" required maxLength={20} className="maiuscula" defaultValue={evento?.codigo} erro={campos.codigo} />
-        <Texto label="Nome" name="nome" required maxLength={120} defaultValue={evento?.nome} erro={campos.nome} />
+        <Texto label="Código" name="codigo" required maxLength={20} className="maiuscula" defaultValue={evento?.codigo} erro={erros.codigo} />
+        <Texto label="Prazo de estorno (min)" name="tempoEstorno" type="number" min={0} max={1440} required defaultValue={evento?.tempoEstorno} erro={erros.tempoEstorno} />
       </div>
       <div className="linha">
-        <Dinheiro label="Carga máxima (R$)" name="maxCarga" required valor={evento?.maxCarga} erro={campos.maxCarga} />
-        <Dinheiro label="Devolução máxima (R$)" name="maxDevolucao" required valor={evento?.maxDevolucao} erro={campos.maxDevolucao} />
-        <Texto label="Prazo de estorno (min)" name="tempoEstorno" type="number" min={0} max={1440} required defaultValue={evento?.tempoEstorno} erro={campos.tempoEstorno} />
+        <Dinheiro label="Carga máxima (R$)" name="maxCarga" required valor={evento?.maxCarga} erro={erros.maxCarga} />
+        <Dinheiro label="Devolução máxima (R$)" name="maxDevolucao" required valor={evento?.maxDevolucao} erro={erros.maxDevolucao} />
       </div>
       <Logo valor={evento?.logo ?? ''} />
+    </>
+  );
+}
+
+export function DialogoEvento({ fechar, ...p }: Props & { fechar: () => void }) {
+  const salvar = useSalvarEvento(p);
+  return (
+    <Dialogo titulo={p.evento ? 'Alterar evento' : 'Novo evento'} acao={p.evento ? 'Salvar evento' : 'Criar evento'} fechar={fechar} enviar={salvar}>
+      {(erros) => <Campos evento={p.evento} erros={erros} />}
+    </Dialogo>
+  );
+}
+
+/** Página inteira: só no primeiro evento, quando ainda não há painel. */
+export function EventoForm(p: Props) {
+  const { onSubmit, enviando, erro, campos } = useEnvio(useSalvarEvento(p));
+  return (
+    <form className="ficha" onSubmit={onSubmit}>
+      <Campos evento={p.evento} erros={campos} />
       {erro && (
         <p className="erro-caixa" role="alert">
           {erro}

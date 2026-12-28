@@ -37,6 +37,7 @@ export function Paleta({ fechar, busca }: { fechar: () => void; busca: string })
   const separa = busca ? '&' : '?';
   const itens: Item[] = [
     ...TELAS.flatMap((g) => g.itens.map((i) => ({ id: i.rota, nome: i.nome, extra: g.grupo, ir: `${base}/${i.rota}${busca}` }))),
+    { id: 'evento', nome: `${evento.nome}, dias e barracas`, extra: 'Configuração', ir: `${base}/evento${busca}` },
     { id: 'nova-sangria', nome: 'Lançar sangria', extra: 'Ação', ir: `${base}/fechamento${busca}${separa}nova=sangria` },
   ].filter((i) => semAcento(i.nome).includes(t));
   if (termo.length >= 2 && termo === texto.trim()) {

@@ -55,9 +55,9 @@ export default function Conferencia() {
                   />
                   <p>
                     {b.users.length ? (
-                      `Equipe: ${b.users.map((u) => u.nome + (u.admin ? ' (admin)' : '')).join(', ')}`
+                      `Vendedores: ${b.users.map((u) => u.nome + (u.admin ? ' (admin)' : '')).join(', ')}`
                     ) : (
-                      <span className="perigo">Sem equipe vinculada.</span>
+                      <span className="perigo">Sem vendedor.</span>
                     )}
                   </p>
                 </section>

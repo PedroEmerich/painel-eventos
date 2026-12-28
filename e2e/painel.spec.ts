@@ -139,6 +139,44 @@ test('sair de um cartão aberto não derruba a tela', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Fechar caixas' })).toBeVisible();
 });
 
+test('cadastro: do evento à barraca, produto e vendedor novos num passo só', async ({ page }) => {
+  await entrar(page, 'operador');
+  await page.getByRole('link', { name: 'Eventos', exact: true }).click();
+  await page.getByRole('link', { name: /Festa de Teste 2026/ }).click();
+  await expect(page.getByRole('heading', { name: 'Dias programados' })).toBeVisible();
+  await page.getByRole('link', { name: /Espetinho da Praça/ }).click();
+  await expect(page.getByText('Espetinho de carne')).toBeVisible();
+
+  // Incluir falha depois de criar: tentar de novo não cria o produto em dobro.
+  await page.getByRole('button', { name: 'Incluir produto' }).click();
+  await page.getByRole('button', { name: 'Produto novo' }).click();
+  await page.getByLabel('Nome do produto').fill('Queijo coalho');
+  await page.getByLabel('Código').fill('SAL09');
+  await page.getByLabel('Preço (R$)').fill('1200');
+  await page.getByLabel('Repasse à barraca (%)').fill('80');
+  await post('/_falhar', { rota: '/barracas/2/produtos', metodo: 'PUT', status: 500, vezes: 1 });
+  await page.getByRole('button', { name: 'Salvar produto' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('button', { name: 'Salvar produto' }).click();
+  await expect(page.getByRole('heading', { name: 'Queijo coalho' })).toBeVisible();
+  const produtos = (await (await fetch(`${API}/produtos`)).json()) as { descr: string }[];
+  expect(produtos.filter((p) => p.descr === 'Queijo coalho')).toHaveLength(1);
+
+  await page.getByRole('button', { name: 'Incluir vendedor' }).click();
+  await page.getByRole('button', { name: 'Pessoa nova' }).click();
+  await page.getByLabel('Nome completo').fill('Vendedora Nova');
+  await page.getByLabel('CPF').fill('52998224725');
+  await page.getByLabel('Senha de acesso').fill('segredo');
+  await page.getByRole('dialog').getByRole('button', { name: 'Incluir vendedor' }).click();
+  await expect(page.getByText('Vendedora Nova')).toBeVisible();
+
+  const chave = page.getByRole('switch', { name: 'Queijo coalho à venda' });
+  await chave.click();
+  await expect(chave).not.toBeChecked();
+  await page.reload();
+  await expect(chave).not.toBeChecked();
+});
+
 test('gráficos mostram valores com mouse e teclado', async ({ page }) => {
   await entrar(page, 'operador');
   const g = page.getByRole('group', { name: /por hora/ });
@@ -198,7 +236,7 @@ test.describe('visitante no celular', () => {
 
   test('nenhuma tela estoura a largura', async ({ page }) => {
     await entrar(page, 'operador');
-    for (const t of ['resumo', 'caixas', 'vendas', 'cartoes/1', 'fechamento', 'auditoria', 'relatorios', 'barracas']) {
+    for (const t of ['resumo', 'caixas', 'vendas', 'cartoes/1', 'fechamento', 'auditoria', 'relatorios', 'eventos', 'evento', 'evento/barracas/1']) {
       await page.goto(`/#/gestao/1/${t}`);
       // Só o # muda, e isso não recarrega: garante que a tela medida é a nova.
       await page.reload();
