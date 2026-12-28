@@ -9,6 +9,7 @@ import { Dinheiro } from '../ui/campos';
 import { Dados } from '../ui/estado';
 import { CampoInvalido, useEnvio, useIdempotencia } from '../ui/form';
 import { avisar } from '../ui/toast';
+import { Cedula } from './Cedula';
 import { useCartao, useContagem, useEventId } from './consultas';
 import { Qr } from './Qr';
 
@@ -67,7 +68,7 @@ function Valor({ c, criada }: { c: CartaoVisitante; criada: (id: string) => void
               setValor(n);
             }}
           >
-            {n}
+            <Cedula valor={n} />
           </button>
         ))}
       </div>
