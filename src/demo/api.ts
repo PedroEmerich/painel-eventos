@@ -30,14 +30,6 @@ function gravar(db: Banco) {
     /* cheio ou bloqueado */
   }
 }
-export function recomecar() {
-  memoria = null;
-  try {
-    localStorage.removeItem(CHAVE);
-  } catch {
-    /* nada a apagar */
-  }
-}
 
 class Recusa extends Error {
   constructor(readonly status: number, mensagem: string, readonly campos?: Record<string, string>) {

@@ -8,7 +8,6 @@ import { fmtBRL } from '../lib/format';
 import { setSessao, useSessao } from '../lib/session';
 import { Dados, Esqueleto, Vazio } from '../ui/estado';
 import { Icone } from '../ui/icone';
-import { ZerarDados } from '../ui/ZerarDados';
 import { CriarConta, Entrar, RecuperarSenha } from './Conta';
 import { Cardapio, Extrato, Inicio } from './telas';
 
@@ -80,15 +79,13 @@ function Eventos({ nome }: { nome: string }) {
           )
         }
       </Dados>
-      {API_URL ? (
+      {API_URL && (
         <p className="sair">
           {nome}{' '}
           <button type="button" className="btn-texto" onClick={() => setSessao('visitante', null)}>
             Sair
           </button>
         </p>
-      ) : (
-        <ZerarDados />
       )}
     </main>
   );

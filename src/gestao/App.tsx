@@ -9,7 +9,6 @@ import { Dados, Esqueleto, Vazio } from '../ui/estado';
 import { Icone } from '../ui/icone';
 import { datasDoEvento, GestaoContexto, TELAS } from './contexto';
 import { Entrar } from './Entrar';
-import { ZerarDados } from '../ui/ZerarDados';
 import { Paleta } from './Paleta';
 import Resumo from './Resumo';
 import { EventoForm } from './EventoForm';
@@ -172,12 +171,10 @@ function Painel({ nome }: { nome: string }) {
         ))}
         <div className="lado-pe">
           {nome && <span>{nome}</span>}
-          {API_URL ? (
+          {API_URL && (
             <button type="button" className="btn-texto" onClick={() => setSessao('operador', null)}>
               Sair
             </button>
-          ) : (
-            <ZerarDados />
           )}
         </div>
       </nav>
